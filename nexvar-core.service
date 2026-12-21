@@ -1,0 +1,12 @@
+[Unit]
+Description=NEXVAR Core Discord Bot
+[Service]
+Type=simple
+WorkingDirectory=%h/nexvar-core
+ExecStart=%h/nexvar-core/.venv/bin/python %h/nexvar-core/bot.py
+Restart=on-failure
+RestartSec=10
+KillMode=mixed
+TimeoutStopSec=480
+[Install]
+WantedBy=default.target

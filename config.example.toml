@@ -1,0 +1,38 @@
+[minecraft]
+directory = "~/minecraft-server"
+command = ["bash", "./start.sh"]
+host = "127.0.0.1"
+port = 25565
+idle_minutes = 30
+startup_timeout = 300
+
+[porthole]
+binary = "~/.local/share/Steam/steamapps/common/porthole/porthole"
+visibility = "friends"
+max_peers = 100
+game_name = "Minecraft 1.20.1 Fabric"
+
+[discord]
+guild_id = 0
+channel_id = 0
+
+[core]
+log_level = "INFO"
+# This is a dedicated bot: remove old global slash commands during migration.
+clear_global_commands = false
+# For hot enabling activity, reserve members, guild_messages, guild_reactions and voice_states.
+reserve_intents = []
+
+[modules]
+minecraft = true
+activity = true
+antiraid = false
+
+[activity]
+database = "data/activity.db"
+history_import = true
+history_days = 0 # 0 = all accessible history; positive = initial lookback in days
+include_threads = true
+checkpoint_seconds = 30
+# Admins always have access. Other roles must be added explicitly.
+allowed_role_ids = []
