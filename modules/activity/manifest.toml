@@ -1,0 +1,2 @@
+name = "Activity Tracker"
+intents = ["members", "guild_messages", "guild_reactions", "voice_states"]
