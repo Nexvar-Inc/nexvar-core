@@ -1,0 +1,4 @@
+name = "Minecraft Manager"
+intents = ["guild_messages"]
+panel_file = "dashboard.id"
+panel_channel = "discord.channel_id"
