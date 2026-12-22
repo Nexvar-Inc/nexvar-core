@@ -72,6 +72,7 @@ class SharingTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.cog.db.sharing(7,123))
 
     async def test_reports_and_revocation(self):
+        self.cog.settings["admin_channel_ids"] = [123]
         for name in ("top","server","inactive"):
             cmd=getattr(self.cog,name)
             for public in (True,False):
@@ -91,3 +92,50 @@ class SharingTests(unittest.IsolatedAsyncioTestCase):
         await self.cog.user.callback(self.cog,i)
         self.assertNotIn("view",i.response.send_message.call_args.kwargs)
         self.assertTrue(i.response.send_message.call_args.kwargs["ephemeral"])
+
+    async def test_admin_only_default_and_saved_preferences(self):
+        for name in ("top", "server", "inactive"):
+            self.cog.db.set_sharing(7,123,name,True)
+            for public in (None,True,False):
+                i=request(name,True)
+                await getattr(self.cog,name).callback(self.cog,i,public=public)
+                self.assertTrue(i.response.defer.call_args.kwargs["ephemeral"])
+                self.assertTrue(i.followup.send.call_args.kwargs["ephemeral"])
+                self.assertNotIn("view",i.followup.send.call_args.kwargs)
+        i=request("preferences",True)
+        await self.cog.preferences.callback(self.cog,i)
+        self.assertEqual(len(i.response.send_message.call_args.kwargs["view"].children),1)
+        # With one explicitly configured channel, other channels stay blocked.
+        self.cog.settings["admin_channel_ids"]=[123]
+        for channel in (123,456):
+            i=request("top",True,channel=channel)
+            await self.cog.top.callback(self.cog,i,public=True)
+            self.assertEqual(i.followup.send.call_args.kwargs["ephemeral"],channel!=123)
+        # Personal and other-user cards preserve the existing access rules.
+        i=request(admin=True)
+        await self.cog.user.callback(self.cog,i,request(uid=8).user,public=True)
+        self.assertFalse(i.response.send_message.call_args.kwargs["ephemeral"])
+
+    async def test_channel_revoked_after_preview(self):
+        self.cog.settings["admin_channel_ids"]=[123]
+        i=request("top",True)
+        await self.cog.top.callback(self.cog,i,public=False)
+        view=i.followup.send.call_args.kwargs["view"]
+        self.cog.settings["admin_channel_ids"]=[]
+        click=request("top",True)
+        await view.children[0].callback(click)
+        self.assertTrue(click.response.send_message.call_args.kwargs["ephemeral"])
+        self.assertFalse(view.sent)
+
+    async def test_custom_restricted_reports(self):
+        self.cog.settings["admin_only_public_reports"]=["inactive","other_user"]
+        i=request("top",True)
+        await self.cog.top.callback(self.cog,i,public=True)
+        self.assertFalse(i.followup.send.call_args.kwargs["ephemeral"])
+        i=request(admin=True)
+        await self.cog.user.callback(self.cog,i,request(uid=8).user,public=True)
+        self.assertTrue(i.response.send_message.call_args.kwargs["ephemeral"])
+        self.assertNotIn("view",i.response.send_message.call_args.kwargs)
+        i=request()
+        await self.cog.user.callback(self.cog,i,public=True)
+        self.assertFalse(i.response.send_message.call_args.kwargs["ephemeral"])

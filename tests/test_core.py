@@ -46,6 +46,19 @@ class CoreTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.names(),{"core","activity"})
         self.assertFalse(self.bot.persistent_views)
 
+    async def test_voice_router_module_lifecycle(self):
+        with self.assertRaisesRegex(ValueError, "presences"):
+            await self.bot.modules.load("voice_router")
+        self.bot._connection._intents.presences = True  # Simulate a reserved gateway intent.
+        await self.bot.modules.change("voice_router", "enable")
+        cog = self.bot.get_cog("VoiceRouterCog")
+        self.assertIn("voice_router", self.names())
+        self.assertIn(cog.on_presence_update, self.bot.extra_events["on_presence_update"])
+        await self.bot.modules.change("voice_router", "disable")
+        self.assertNotIn("voice_router", self.names())
+        self.assertFalse(self.bot.extra_events.get("on_presence_update"))
+        self.assertFalse(cog.scan.is_running())
+
     async def test_running_minecraft_cannot_unload(self):
         cog=self.bot.get_cog("MinecraftCog")
         async with cog.operation:

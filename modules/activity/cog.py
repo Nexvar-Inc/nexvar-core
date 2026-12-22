@@ -10,7 +10,7 @@ from core.permissions import can_view_activity, is_admin
 from .database import Database, now, DAY, ALONE, AFK, MUTED, DEAF, STREAM, VIDEO
 from .voice import VoiceTracker
 from .reactions import emoji_key
-from .sharing import Preferences, auto_public, deliver, permitted, can_post
+from .sharing import Preferences, auto_public, deliver
 from .importer import import_history
 
 log = logging.getLogger("activity")
@@ -233,11 +233,11 @@ class ActivityCog(commands.GroupCog, group_name="activity", group_description="�
         await i.response.send_message(
             f"**Видимость отчётов в <#{i.channel_id}>**\n"
             "Нажми на отчёт, чтобы сменить режим. Зелёный — сразу в канал, серый — только тебе. "
-            "Выбор сохранится для следующих запросов здесь. Чужие карточки всегда открываются лично по умолчанию.",
+            "Выбор сохранится для следующих запросов здесь. Чужие карточки всегда открываются лично по умолчанию. Ограниченные для этого канала отчёты скрыты.",
             view=Preferences(self,i),ephemeral=True)
 
     @app_commands.command(name="user", description="Моя статистика или карточка участника для администрации")
-    @app_commands.describe(member="Оставь пустым для своей карточки", public="Разово отправить в канал (Да) или только себе (Нет)")
+    @app_commands.describe(member="Оставь пустым для своей карточки", public="Отправить в канал при наличии разрешения, иначе только себе")
     async def user(self, i: discord.Interaction, member: discord.Member | None=None, days: app_commands.Range[int,0,3650]=30, public: bool | None=None):
         member = member or i.user
         if member.id != i.user.id and not can_view_activity(i,self.bot):
@@ -268,16 +268,12 @@ class ActivityCog(commands.GroupCog, group_name="activity", group_description="�
         if member.id in self.voice.active:
             e.add_field(name="Сейчас",value="В голосовом канале")
         e.set_footer(text=self.footer())
-        if public and not (permitted(self,i,"user",member.id) and can_post(i)):
-            return await i.response.send_message("Публикация недоступна.",ephemeral=True)
         visible = auto_public(self,i,"user",public,member.id)
         await deliver(self,i,"user",visible,embed=e,subject=member.id,deferred=False)
 
     @app_commands.command(name="server", description="Сводная статистика сервера")
-    @app_commands.describe(public="Разово отправить в канал (Да) или только себе (Нет)")
+    @app_commands.describe(public="Отправить в канал при наличии разрешения, иначе только себе")
     async def server(self,i: discord.Interaction,days: app_commands.Range[int,0,3650]=30, public: bool | None=None):
-        if public and not (permitted(self,i,"server") and can_post(i)):
-            return await i.response.send_message("Публикация недоступна.",ephemeral=True)
         visible = auto_public(self,i,"server",public)
         await i.response.defer(ephemeral=not visible,thinking=True)
         if not self.enabled:
@@ -305,12 +301,10 @@ class ActivityCog(commands.GroupCog, group_name="activity", group_description="�
     @app_commands.choices(metric=[app_commands.Choice(name="Сообщения",value="messages"),
                                   app_commands.Choice(name="Реакции",value="reactions"),
                                   app_commands.Choice(name="Голосовые каналы",value="voice")])
-    @app_commands.describe(public="Разово отправить в канал (Да) или только себе (Нет)")
+    @app_commands.describe(public="Отправить в канал при наличии разрешения, иначе только себе")
     async def top(self,i: discord.Interaction,metric: str="messages",days: app_commands.Range[int,0,3650]=30, public: bool | None=None):
         if metric not in ("messages","reactions","voice"):
             return await i.response.send_message("Неизвестный показатель.",ephemeral=True)
-        if public and not (permitted(self,i,"top") and can_post(i)):
-            return await i.response.send_message("Публикация недоступна.",ephemeral=True)
         visible = auto_public(self,i,"top",public)
         await i.response.defer(ephemeral=not visible,thinking=True)
         if not self.enabled:
@@ -322,10 +316,8 @@ class ActivityCog(commands.GroupCog, group_name="activity", group_description="�
         await deliver(self,i,"top",visible,content=f"**{label} · топ {period(days)}**\n"+("\n".join(lines) or "Нет активности."))
 
     @app_commands.command(name="inactive", description="Участники без зафиксированной активности")
-    @app_commands.describe(public="Разово отправить в канал (Да) или только себе (Нет)")
+    @app_commands.describe(public="Отправить в канал при наличии разрешения, иначе только себе")
     async def inactive(self,i: discord.Interaction,days: app_commands.Range[int,1,3650]=30, page: app_commands.Range[int,1,100000]=1, public: bool | None=None):
-        if public and not (permitted(self,i,"inactive") and can_post(i)):
-            return await i.response.send_message("Публикация недоступна.",ephemeral=True)
         visible = auto_public(self,i,"inactive",public)
         await i.response.defer(ephemeral=not visible,thinking=True)
         if not self.enabled:

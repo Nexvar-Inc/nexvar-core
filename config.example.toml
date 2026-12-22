@@ -27,6 +27,7 @@ reserve_intents = []
 minecraft = true
 activity = true
 antiraid = false
+voice_router = false
 
 [activity]
 database = "data/activity.db"
@@ -36,3 +37,35 @@ include_threads = true
 checkpoint_seconds = 30
 # Admins always have access. Other roles must be added explicitly.
 allowed_role_ids = []
+
+# Explicit IDs of administration channels. Empty = restricted reports stay private everywhere.
+# Threads must be listed separately; category IDs do not grant publication.
+admin_channel_ids = []
+# Available keys: server, top, inactive, user (all cards), other_user (other people's cards).
+admin_only_public_reports = ["server", "top", "inactive"]
+
+[voice_router]
+# "listed" = only the configured source channels; "all" = all voice channels except exclusions.
+scope = "listed"
+# Recommended: the general Voice Rooms category only; add PC/VR categories later if desired.
+source_category_ids = []
+source_channel_ids = []
+# Free common rooms, never game rooms. A category includes future voice channels too.
+fallback_category_ids = []
+fallback_channel_ids = []
+excluded_category_ids = []
+excluded_channel_ids = []
+settle_seconds = 30
+scan_seconds = 5
+
+[voice_router.game_channels]
+# Game name (case-insensitive) = channel ID or ordered list of IDs.
+# "Minecraft" = 123456789012345678
+# "Minecraft VR" = 234567890123456789 # Only if this distinct presence name really exists.
+# "League of Legends" = 345678901234567890 # Liga room
+# "Derail Valley" = [456789012345678901, 567890123456789012]
+
+[voice_router.game_aliases]
+# Actual Discord activity name = canonical game name. Use /voice_router games to inspect.
+# "Minecraft: Java Edition" = "Minecraft"
+# "League of Legends (TM) Client" = "League of Legends"
